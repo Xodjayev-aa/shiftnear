@@ -47,6 +47,35 @@ describe('MapView (real Leaflet integration)', () => {
     expect(container.textContent).toContain('Approx. pay');
   });
 
+  it('changes theme without remounting the map, so pan/zoom survive', () => {
+    const { rerender, container } = renderMap({ theme: 'light' });
+    const first = container.querySelector('.leaflet-container');
+    expect(first).toBeTruthy();
+    expect(first).not.toHaveClass('leaflet-dark');
+
+    rerender(
+      <div style={{ height: 600, width: 800 }}>
+        <MapView
+          center={center}
+          zoom={13}
+          entries={entries}
+          userLocation={null}
+          selectedId={null}
+          currency="USD"
+          rates={rates}
+          theme="dark"
+          onSelect={() => {}}
+          onReviewContract={() => {}}
+        />
+      </div>,
+    );
+
+    // The theme class lands on our wrapper; the Leaflet map instance is intact.
+    expect(container.querySelector('.leaflet-dark')).toBeTruthy();
+    expect(container.querySelector('.leaflet-container')).toBe(first);
+    expect(container.querySelectorAll('.shiftnear-pin').length).toBeGreaterThan(0);
+  });
+
   it('swaps to a dark basemap in night mode and back in day mode', () => {
     const { rerender, container } = renderMap({ theme: 'dark' });
     expect(container.querySelector('.leaflet-dark')).toBeTruthy();

@@ -77,13 +77,14 @@ export default function MapView({
   return (
     <div className={`relative h-full w-full ${dark ? 'leaflet-dark' : ''}`}>
       <MapContainer
-        key={theme}
         center={[center.lat, center.lng]}
         zoom={zoom}
         scrollWheelZoom
         className="h-full w-full"
       >
-        <TileLayer url={tiles.url} attribution={tiles.attribution} />
+        {/* Only the raster swaps on a theme change — remounting MapContainer
+            would discard the position the user just panned to. */}
+        <TileLayer key={theme} url={tiles.url} attribution={tiles.attribution} />
         <FlyTo center={center} zoom={zoom} />
         <PanToSelected entries={entries} selectedId={selectedId} />
 
