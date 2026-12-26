@@ -80,6 +80,12 @@ export interface FxRates {
   fetchedAt: number | null;
   /** True when values came from the network, false when cached/fallback */
   live: boolean;
+  /**
+   * Currencies whose rate came from the network this session. A partial
+   * refresh is possible (e.g. UZS live while EUR/GBP are still cached), so the
+   * UI can be honest about which figures are actually current.
+   */
+  liveCodes?: CurrencyCode[];
 }
 
 export interface ContactTemplate {

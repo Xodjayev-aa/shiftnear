@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import {
   applyTheme,
+  prefersDark,
   loadThemePreference,
   resolveTheme,
   saveThemePreference,
@@ -22,6 +23,25 @@ describe('resolveTheme', () => {
 
     vi.stubGlobal('matchMedia', vi.fn().mockImplementation(() => ({ matches: false })));
     expect(resolveTheme('system')).toBe('light');
+  });
+});
+
+describe('prefersDark', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('asks the OS the right question', () => {
+    const mq = vi.fn().mockImplementation((q: string) => ({ matches: true, media: q }));
+    vi.stubGlobal('matchMedia', mq);
+    expect(prefersDark()).toBe(true);
+    expect(mq).toHaveBeenCalledWith('(prefers-color-scheme: dark)');
+
+    vi.stubGlobal('matchMedia', vi.fn().mockImplementation((q: string) => ({ matches: false, media: q })));
+    expect(prefersDark()).toBe(false);
+  });
+
+  it('answers false instead of throwing where matchMedia is unavailable', () => {
+    vi.stubGlobal('matchMedia', undefined);
+    expect(prefersDark()).toBe(false);
   });
 });
 

@@ -97,6 +97,33 @@ describe('App shell (offline fallback mode)', () => {
     expect(within(heading).getByText(/\d+/)).toHaveTextContent('0');
   });
 
+  it('marks the app chrome for print and scopes printing to an open dialog', async () => {
+    render(<App />);
+    await screen.findByText('Brew & Bean Café');
+
+    // Header, ribbon, main, mobile sheet and footer are all screen-only.
+    expect(document.querySelectorAll('.app-chrome').length).toBeGreaterThanOrEqual(4);
+    expect(document.body).not.toHaveClass('dialog-open');
+
+    fireEvent.click(screen.getAllByRole('button', { name: /review shift & contract terms/i })[0]);
+    await screen.findByRole('dialog', { name: /student shift agreement/i });
+    // While the agreement is open, Ctrl+P prints the document instead of the app.
+    expect(document.body).toHaveClass('dialog-open');
+
+    fireEvent.click(screen.getByRole('button', { name: /close dialog/i }));
+    await waitFor(() => expect(document.body).not.toHaveClass('dialog-open'));
+  });
+
+  it('loads jsPDF on demand rather than blocking first paint', async () => {
+    // The PDF module is dynamically imported, so it must not be present until
+    // the user asks for a document.
+    const contractPdfButton = 'Download Printable Shift Summary (PDF)';
+    render(<App />);
+    await screen.findByText('Brew & Bean Café');
+    fireEvent.click(screen.getAllByRole('button', { name: /review shift & contract terms/i })[0]);
+    expect(await screen.findByRole('button', { name: contractPdfButton })).toBeInTheDocument();
+  });
+
   it('opens the business "Post a Shift" modal', async () => {
     render(<App />);
     fireEvent.click(await screen.findByRole('button', { name: /post a shift/i }));

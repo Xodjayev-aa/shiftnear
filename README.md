@@ -32,8 +32,11 @@ No accounts. No backend. No tracking.
 - **Haversine distance** (km + walking minutes) from the active pin to every job, **sorted closest-first**.
 
 ### 2. Smart pay, live FX, and honest "Approx." labeling
-- Currency switcher **USD $ / UZS / EUR € / GBP £**, live from the **Frankfurter** API with
-  **cached fallback rates** so conversion still works offline.
+- Currency switcher **USD $ / UZS / EUR € / GBP £**, live from **two** feeds — Frankfurter
+  (ECB reference) for EUR/GBP and the open exchangerate-api feed for **UZS**, which the ECB
+  reference set does not publish — with **cached fallback rates** so conversion still works offline.
+  Whichever currencies a feed cannot supply keep their cached value, and the FX tooltip names them
+  instead of claiming a fully live rate set.
 - **Verified Rate** badge — crisp, exact (e.g. `$14.50/hr`).
 - **Approx.** amber badge — range with a leading `~` and a tooltip explaining the figure is an
   automated local benchmark estimate (e.g. `~$12.00–$15.00/hr`).
@@ -107,7 +110,8 @@ Tashkent-based and points you at live venue discovery for that area.
 | ---------- | ------------------------------------------ | --------------------------------- | ------------------------------------ |
 | Nominatim  | `nominatim.openstreetmap.org/search`       | City/neighborhood/address search  | Empty suggestions; demo presets remain |
 | Overpass   | `overpass-api.de/api/interpreter`          | Nearby real shops & cafés         | `[]` + notice; demo dataset remains  |
-| Frankfurter| `api.frankfurter.dev/v1/latest`            | Live FX (EUR, GBP)                | Cached fallback rates (incl. UZS)    |
+| Frankfurter| `api.frankfurter.dev/v1/latest`            | Live FX — EUR, GBP (ECB ref)      | Cached fallback rate for that currency |
+| exchangerate-api | `open.er-api.com/v6/latest/USD`      | Live FX — **UZS** (not in ECB set) | Cached fallback rate for that currency |
 | Arbeitnow  | `arbeitnow.com/api/job-board-api`          | Optional live part-time feed      | Toggle stays on, list unchanged      |
 
 Every call goes through [`safeJsonFetch`](src/lib/api.ts): timeout + abort, status check,
@@ -115,12 +119,27 @@ shape validation, and a caller-supplied fallback — so no network condition can
 
 ---
 
+## Performance
+
+The initial JavaScript bundle is **~121 kB gzipped** (`index.js`, loaded by
+`index.html` with no other modulepreloads). `jspdf` and everything it drags in —
+its own chunk plus `html2canvas`, `dompurify` and a vendor chunk, **~231 kB
+gzipped combined** — is reached only through a dynamic import fired the first
+time someone asks for a document, so it never sits between the visitor and the
+map-and-list first paint on a slow mobile connection. Dropping this one import
+took the build under Vite's size threshold: **the production build now emits no
+chunk-size warning.**
+
+Ctrl/Cmd-P while the contract or flyer dialog is open prints just that document:
+the app chrome is suppressed and colours are forced to black-on-white, so night
+mode never prints a black page.
+
 ## Getting started
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 92 unit + integration tests
+npm test           # 105 unit + integration tests
 npm run build      # type-check + production bundle in dist/
 npm run preview    # serve the production build
 ```
@@ -133,7 +152,7 @@ src/
   types.ts                # domain types
   lib/
     geo.ts                # haversine, walking minutes, closest-first sort
-    currency.ts           # currencies, Frankfurter fetch + cached fallback, formatting
+    currency.ts           # currencies, dual live-FX fetch + cached fallback, formatting
     wages.ts              # Verified vs Approx. badge logic
     contract.ts           # mini-contract builder, PDF/Markdown text, DISCLAIMER_TEXT
     api.ts                # fetchWithTimeout + safeJsonFetch (fallback-first)
@@ -159,7 +178,7 @@ src/
 npm test
 ```
 
-**92 tests across 12 files.** Covered: Haversine distance math + closest-first sorting, Verified vs Approx. wage formatting
+**105 tests across 12 files.** Covered: Haversine distance math + closest-first sorting, Verified vs Approx. wage formatting
 (including currency conversion), API fallback handling (reject / non-2xx / bad JSON / bad shape /
 timeout-abort), mini-contract generation and **disclaimer presence in every export**, seed-dataset
 integrity, rendered badges and the walk-in state, filter narrowing and the empty state, real

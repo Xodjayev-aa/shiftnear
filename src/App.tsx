@@ -162,7 +162,8 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <Header
+      <div className="app-chrome">
+        <Header
         currency={currency}
         onCurrencyChange={setCurrency}
         fx={rates}
@@ -174,10 +175,11 @@ export default function App() {
         onThemeChange={chooseTheme}
       />
 
-      {/* Persistent, deliberately understated compliance ribbon. */}
-      <DisclaimerBanner />
+        {/* Persistent, deliberately understated compliance ribbon. */}
+        <DisclaimerBanner />
+      </div>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-3 pb-28 pt-3 sm:px-5 lg:pb-6">
+      <main className="app-chrome mx-auto w-full max-w-7xl flex-1 px-3 pb-28 pt-3 sm:px-5 lg:pb-6">
         <SearchBar
           onSelectLocation={selectLocation}
           onUseMyLocation={locate}
@@ -268,7 +270,7 @@ export default function App() {
       </main>
 
       {/* Mobile bottom sheet */}
-      <div className="fixed inset-x-0 bottom-0 z-[900] lg:hidden">
+      <div className="app-chrome fixed inset-x-0 bottom-0 z-[900] lg:hidden">
         <button
           type="button"
           onClick={() => setMobileSheetOpen((v) => !v)}
@@ -299,7 +301,9 @@ export default function App() {
         )}
       </div>
 
-      <Footer />
+      <div className="app-chrome">
+        <Footer />
+      </div>
 
       {contractJob && (
         <ContractModal job={contractJob} currency={currency} rates={rates} onClose={() => setContractJob(null)} />

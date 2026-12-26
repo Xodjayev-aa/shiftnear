@@ -248,8 +248,46 @@
 }
 
 @media print {
-  /* Printable shift summary / window flyer should not carry the app chrome. */
+  /* Anything explicitly marked as screen-only. */
   .no-print {
     display: none !important;
+  }
+
+  /*
+   * Ctrl+P while a dialog is open should produce the document the user was
+   * looking at — the shift agreement or the window flyer — not the app
+   * behind it. `dialog-open` is toggled by the Modal component.
+   */
+  body.dialog-open .app-chrome {
+    display: none !important;
+  }
+  body.dialog-open [role='dialog'] {
+    position: static !important;
+    display: block !important;
+    padding: 0 !important;
+    background: #fff !important;
+    backdrop-filter: none !important;
+  }
+  body.dialog-open [role='dialog'] > div {
+    max-height: none !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  body.dialog-open [role='dialog'] .scroll-slim {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+  /* Night mode must not print dark panels or light-grey text. */
+  body.dialog-open [role='dialog'],
+  body.dialog-open [role='dialog'] * {
+    color: #111 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  /* Keep a visible edge around the notice blocks once tints are removed. */
+  body.dialog-open [role='dialog'] .print-outline {
+    border: 1px solid #999 !important;
   }
 }

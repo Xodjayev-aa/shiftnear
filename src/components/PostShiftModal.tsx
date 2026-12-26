@@ -4,7 +4,6 @@ import { CATEGORY_LIST } from '../lib/categories';
 import { geocodeCity, type GeocodeResult } from '../lib/nominatim';
 import { addPostedJob, buildFlyerText } from '../lib/storage';
 import { buildContract } from '../lib/contract';
-import { downloadContractPdf } from '../lib/pdf';
 import { copyToClipboard, downloadTextFile, slugify } from '../lib/download';
 import { FALLBACK_RATES } from '../lib/currency';
 import Modal from './Modal';
@@ -46,6 +45,7 @@ export default function PostShiftModal({ center, onClose, onPosted }: PostShiftM
   const [noExperience, setNoExperience] = useState(true);
   const [posted, setPosted] = useState<JobListing | null>(null);
   const [flyerCopied, setFlyerCopied] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
   const searchTimer = useRef<number | null>(null);
 
   const onAddressChange = (v: string) => {
@@ -115,6 +115,17 @@ export default function PostShiftModal({ center, onClose, onPosted }: PostShiftM
   const flyerContract = posted ? buildContract(posted, posted.availableShifts[0]?.label ?? 'Flexible', 'USD', STATIC_FX) : null;
   const flyerBase = posted ? `shiftnear-flyer-${slugify(posted.businessName)}` : 'shiftnear-flyer';
 
+  const onDownloadFlyer = async () => {
+    if (!flyerContract) return;
+    setPdfBusy(true);
+    try {
+      const { downloadContractPdf } = await import('../lib/pdf');
+      downloadContractPdf(flyerContract, `${flyerBase}.pdf`);
+    } finally {
+      setPdfBusy(false);
+    }
+  };
+
   return (
     <Modal label="Post an open shift" onClose={onClose}>
       <div className="flex items-start justify-between gap-3 border-b border-line bg-panel px-4 py-3 sm:px-5">
@@ -125,7 +136,7 @@ export default function PostShiftModal({ center, onClose, onPosted }: PostShiftM
             No account. Your listing is saved in this browser and appears on the map immediately.
           </p>
         </div>
-        <button type="button" onClick={onClose} aria-label="Close" className="btn btn-quiet shrink-0 rounded-full p-2">
+        <button type="button" onClick={onClose} aria-label="Close dialog" className="btn btn-quiet shrink-0 rounded-full p-2">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
             <path d="M18 6 6 18M6 6l12 12" />
           </svg>
@@ -148,7 +159,7 @@ export default function PostShiftModal({ center, onClose, onPosted }: PostShiftM
             </div>
 
             {/* Printable window flyer */}
-            <div className="mt-3 rounded-2xl border-2 border-dashed border-line p-5 text-center">
+            <div className="print-outline mt-3 rounded-2xl border-2 border-dashed border-line p-5 text-center">
               <p className="section-label">Printable window flyer · share card</p>
               <p className="mt-3 text-2xl font-extrabold uppercase tracking-tight text-ink">
                 We&apos;re hiring
@@ -172,17 +183,18 @@ export default function PostShiftModal({ center, onClose, onPosted }: PostShiftM
                 {posted.email ? `✉️ ${posted.email}` : ''}
               </p>
               <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.18em] text-ink4">
-                Ask in person or apply via ShiftNear
+                Ask in person or apply via ShiftNear — shiftnear-web.vercel.app
               </p>
             </div>
 
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="no-print mt-3 flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => downloadContractPdf(flyerContract, `${flyerBase}.pdf`)}
+                onClick={onDownloadFlyer}
+                disabled={pdfBusy}
                 className="btn btn-accent px-3.5 py-2 text-xs"
               >
-                ⬇ Download flyer (PDF)
+                {pdfBusy ? 'Preparing PDF…' : '⬇ Download flyer (PDF)'}
               </button>
               <button
                 type="button"
@@ -408,7 +420,7 @@ export default function PostShiftModal({ center, onClose, onPosted }: PostShiftM
       </div>
 
       {!posted && (
-        <div className="flex items-center gap-2 border-t border-line bg-panel px-4 py-3 sm:px-5">
+        <div className="no-print flex items-center gap-2 border-t border-line bg-panel px-4 py-3 sm:px-5">
           <button
             type="button"
             onClick={submit}

@@ -19,6 +19,8 @@ export default function Modal({ label, onClose, children }: ModalProps) {
     previouslyFocused.current = document.activeElement;
     const { overflow } = document.body.style;
     document.body.style.overflow = 'hidden';
+    // Tells the print stylesheet to emit this dialog instead of the app.
+    document.body.classList.add('dialog-open');
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -53,6 +55,7 @@ export default function Modal({ label, onClose, children }: ModalProps) {
       document.removeEventListener('keydown', onKeyDown);
       window.clearTimeout(id);
       document.body.style.overflow = overflow;
+      document.body.classList.remove('dialog-open');
       (previouslyFocused.current as HTMLElement | null)?.focus?.();
     };
   }, [onClose]);

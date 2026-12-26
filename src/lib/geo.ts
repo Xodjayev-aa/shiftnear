@@ -30,11 +30,12 @@ function toRad(deg: number): number {
 export const WALKING_SPEED_KMH = 4.8;
 
 /**
- * Estimated walking time in minutes for a given distance in km.
- * Returns null when distance is unknown/Infinity.
+ * Estimated walking time in minutes for a given distance in km, at
+ * WALKING_SPEED_KMH. Returns null when there is no usable distance — unknown,
+ * non-finite, or negative — so a bad input can never render "-12 min walk".
  */
-export function walkingMinutes(km: number): number | null {
-  if (!Number.isFinite(km)) return null;
+export function walkingMinutes(km: number | null | undefined): number | null {
+  if (typeof km !== 'number' || !Number.isFinite(km) || km < 0) return null;
   const mins = (km / WALKING_SPEED_KMH) * 60;
   return Math.round(mins);
 }
