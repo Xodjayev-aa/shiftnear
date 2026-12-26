@@ -1,0 +1,70 @@
+/* Leaflet CSS (bundled so the map works offline after first load) */
+@import 'leaflet/dist/leaflet.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-canvas text-ink antialiased;
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  /* Leaflet container must fill its parent */
+  .leaflet-container {
+    height: 100%;
+    width: 100%;
+    font-family: inherit;
+    background: #e8e4da;
+  }
+
+  /* Custom category pins (divIcons) */
+  .shiftnear-pin {
+    background: transparent;
+    border: none;
+  }
+
+  /* Slim, subtle scrollbars for the job list */
+  .scroll-slim::-webkit-scrollbar {
+    width: 8px;
+  }
+  .scroll-slim::-webkit-scrollbar-thumb {
+    background: rgba(15, 23, 42, 0.18);
+    border-radius: 999px;
+  }
+  .scroll-slim::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  /* Leaflet popups */
+  .leaflet-popup-content-wrapper {
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18);
+  }
+  .leaflet-popup-content {
+    margin: 10px 12px;
+    line-height: 1.35;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  /* Safety guidelines are stored lowercase so tests can assert their content;
+     capitalize the first letter when rendering them. */
+  .capitalize-first::first-letter {
+    text-transform: uppercase;
+  }
+}
