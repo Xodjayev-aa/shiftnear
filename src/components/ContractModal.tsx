@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import type { CurrencyCode, FxRates, JobListing } from '../types';
 import { buildContract, contractToMarkdown, contractToPlainText } from '../lib/contract';
 import { convertedWageForContract } from '../lib/wages';
-import { downloadContractPdf } from '../lib/pdf';
 import { copyToClipboard, downloadTextFile, slugify } from '../lib/download';
 import { CATEGORIES } from '../lib/categories';
 import { hasNoContact, mailtoLink } from '../lib/contact';
@@ -30,6 +29,9 @@ function Field({ label, value, wide = true }: { label: string; value: string; wi
 export default function ContractModal({ job, currency, rates, onClose }: ContractModalProps) {
   const [shiftLabel, setShiftLabel] = useState(job.availableShifts[0]?.label ?? 'Flexible');
   const [copied, setCopied] = useState(false);
+  // jsPDF is ~350 kB, so it is imported on demand the first time a user
+  // actually asks for a PDF instead of on every page load.
+  const [pdfBusy, setPdfBusy] = useState(false);
   const cat = CATEGORIES[job.category];
 
   const contract = useMemo(
@@ -42,6 +44,16 @@ export default function ContractModal({ job, currency, rates, onClose }: Contrac
   const usdBase = convertedWageForContract(job, 'USD', rates);
 
   const base = `shiftnear-${slugify(job.businessName)}-${slugify(shiftLabel)}`;
+
+  const onDownloadPdf = async () => {
+    setPdfBusy(true);
+    try {
+      const { downloadContractPdf } = await import('../lib/pdf');
+      downloadContractPdf(contract, `${base}.pdf`);
+    } finally {
+      setPdfBusy(false);
+    }
+  };
 
   return (
     <Modal label="Student Shift Agreement preview" onClose={onClose}>
@@ -63,7 +75,7 @@ export default function ContractModal({ job, currency, rates, onClose }: Contrac
             </span>
           </p>
         </div>
-        <button type="button" onClick={onClose} aria-label="Close" className="btn btn-quiet shrink-0 rounded-full p-2">
+        <button type="button" onClick={onClose} aria-label="Close dialog" className="btn btn-quiet shrink-0 rounded-full p-2">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
             <path d="M18 6 6 18M6 6l12 12" />
           </svg>
@@ -97,7 +109,7 @@ export default function ContractModal({ job, currency, rates, onClose }: Contrac
         </div>
 
         {/* Contract body */}
-        <div className="mt-4 rounded-2xl border border-line bg-surface p-3.5">
+        <div className="print-outline mt-4 rounded-2xl border border-line bg-surface p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="section-label">Pay</span>
             <div className="flex items-center gap-2">
@@ -122,7 +134,7 @@ export default function ContractModal({ job, currency, rates, onClose }: Contrac
         </div>
 
         {/* Safety guidelines */}
-        <div className="mt-3 rounded-2xl bg-oksoft p-3.5 ring-1 ring-emerald-500/20">
+        <div className="print-outline mt-3 rounded-2xl bg-oksoft p-3.5 ring-1 ring-emerald-500/20">
           <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-okink">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
@@ -141,7 +153,7 @@ export default function ContractModal({ job, currency, rates, onClose }: Contrac
         </div>
 
         {/* Required disclaimer, inside every mini-contract */}
-        <div className="mt-3 rounded-2xl bg-warnsoft p-3.5 ring-1 ring-amber-500/25">
+        <div className="print-outline mt-3 rounded-2xl bg-warnsoft p-3.5 ring-1 ring-amber-500/25">
           <p className="text-[11.5px] font-medium leading-relaxed text-warnink">
             {contract.disclaimer}
           </p>
@@ -167,18 +179,20 @@ export default function ContractModal({ job, currency, rates, onClose }: Contrac
         </div>
       </div>
 
-      {/* Actions */}
-      <div className="flex flex-wrap items-center gap-2 border-t border-line bg-panel px-4 py-3 sm:px-5">
+      {/* Actions — screen only; the PDF and the browser print view are the
+          paper artefacts. */}
+      <div className="no-print flex flex-wrap items-center gap-2 border-t border-line bg-panel px-4 py-3 sm:px-5">
         <button
           type="button"
-          onClick={() => downloadContractPdf(contract, `${base}.pdf`)}
+          onClick={onDownloadPdf}
+          disabled={pdfBusy}
           className="btn btn-accent px-3.5 py-2 text-xs"
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M12 3v12M7 11l5 5 5-5" />
             <path d="M4 20h16" />
           </svg>
-          Download Printable Shift Summary (PDF)
+          {pdfBusy ? 'Preparing PDF…' : 'Download Printable Shift Summary (PDF)'}
         </button>
         <button
           type="button"

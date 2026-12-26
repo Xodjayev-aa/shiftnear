@@ -5,6 +5,7 @@ import {
   distanceSort,
   formatDistance,
   withinMaxDistance,
+  WALKING_SPEED_KMH,
 } from '../lib/geo';
 import type { JobListing } from '../types';
 
@@ -24,6 +25,24 @@ const baseJob = (over: Partial<JobListing> = {}): JobListing => ({
   noExperienceRequired: true,
   source: 'seed',
   ...over,
+});
+
+describe('walkingMinutes — the documented WALKING_SPEED_KMH contract', () => {
+  it('derives minutes from the exported constant rather than a magic number', () => {
+    // README documents WALKING_SPEED_KMH = 4.8 km/h (a relaxed pedestrian pace).
+    expect(WALKING_SPEED_KMH).toBe(4.8);
+    expect(walkingMinutes(WALKING_SPEED_KMH)).toBe(60); // one hour at that pace
+    expect(walkingMinutes(2.4)).toBe(30);
+    expect(walkingMinutes(0.4)).toBe(5);
+  });
+
+  it('rounds a real commute sensibly and returns null when the distance is unknown', () => {
+    expect(walkingMinutes(0)).toBe(0);
+    expect(walkingMinutes(0.05)).toBe(1); // never "0 min walk" for a nonzero distance
+    expect(walkingMinutes(null)).toBeNull();
+    expect(walkingMinutes(Number.NaN)).toBeNull();
+    expect(walkingMinutes(-1)).toBeNull();
+  });
 });
 
 describe('haversineKm', () => {

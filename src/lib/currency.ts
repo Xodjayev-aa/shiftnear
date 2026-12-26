@@ -19,25 +19,42 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyMeta> = {
 export const CURRENCY_ORDER: CurrencyCode[] = ['USD', 'UZS', 'EUR', 'GBP'];
 
 /**
- * Fallback rates used when the network is unavailable. These are static
- * reference values; the live fetch overrides the currencies Frankfurter/ECB
- * publishes (EUR, GBP). The Uzbekistani Som (UZS) is not published by the ECB
- * reference feed, so its value stays at this cached reference rate.
+ * Fallback rates used for anything the network cannot supply. These are static
+ * reference values captured on 2026-12-26 from the same two feeds listed below,
+ * so an offline visitor sees numbers that are close to current rather than
+ * years stale. The live fetch overrides them per currency.
  */
 export const FALLBACK_RATES: Record<CurrencyCode, number> = {
   USD: 1,
-  EUR: 0.92,
-  GBP: 0.79,
-  UZS: 12750,
+  EUR: 0.9346,
+  GBP: 0.7819,
+  UZS: 12066,
 };
+
+/** Date the fallback values above were captured (shown for transparency). */
+export const FALLBACK_AS_OF = '2026-12-26';
 
 // Canonical Frankfurter endpoint. The historical `api.frankfurter.app/latest`
 // host now answers via a redirect to api.frankfurter.dev, so we call the
-// current URL directly and avoid depending on the redirect.
+// current URL directly and avoid depending on the redirect. Frankfurter mirrors
+// the ECB reference feed, which is authoritative for EUR and GBP — but it does
+// not publish the Uzbekistani Som.
 const FRANKFURTER_URL = 'https://api.frankfurter.dev/v1/latest?from=USD&to=EUR,GBP';
+
+// The key-free exchangerate-api "open" endpoint is CORS-enabled for browsers
+// and does publish UZS, which matters because som-denominated pay is the
+// default view for this app's audience. We use it for UZS first, and as a
+// backup for EUR/GBP if Frankfurter is unreachable.
+const ER_API_URL = 'https://open.er-api.com/v6/latest/USD';
 
 interface FrankfurterResponse {
   base?: string;
+  rates?: Record<string, number>;
+}
+
+interface ErApiResponse {
+  result?: string;
+  base_code?: string;
   rates?: Record<string, number>;
 }
 
@@ -51,38 +68,75 @@ function buildFallbackFx(): FxRates {
 }
 
 /**
- * Fetch live FX rates from the Frankfurter API and merge them over the
- * fallback set. Any currency Frankfurter does not return keeps its fallback
- * value, so conversion always works — online or off.
+ * Fetch live FX rates and merge them over the fallback set.
+ *
+ * Two feeds are queried in parallel because neither covers everything alone:
+ * Frankfurter (ECB reference) is authoritative for EUR/GBP but publishes no UZS,
+ * while the open exchangerate-api feed does. Any currency neither feed returns
+ * keeps its cached reference value, so conversion always works — online or off
+ * — and `liveCodes` records which figures are genuinely current.
  */
 export async function fetchFxRates(): Promise<FxRates> {
   const fallback = buildFallbackFx();
-  const outcome = await safeJsonFetch<FrankfurterResponse>(
-    FRANKFURTER_URL,
-    { base: 'USD', rates: {} },
-    {
-      timeoutMs: 6000,
-      validate: (d): d is FrankfurterResponse =>
-        !!d && typeof (d as FrankfurterResponse).rates === 'object',
-    },
-  );
 
-  if (!outcome.live || !outcome.data.rates) {
-    return fallback;
-  }
+  const [frankfurter, erApi] = await Promise.all([
+    safeJsonFetch<FrankfurterResponse>(
+      FRANKFURTER_URL,
+      { base: 'USD', rates: {} },
+      {
+        timeoutMs: 6000,
+        validate: (d): d is FrankfurterResponse =>
+          !!d && typeof (d as FrankfurterResponse).rates === 'object',
+      },
+    ),
+    safeJsonFetch<ErApiResponse>(
+      ER_API_URL,
+      { rates: {} },
+      {
+        timeoutMs: 6000,
+        // The open endpoint reports failure as result: "error" with no rates.
+        validate: (d): d is ErApiResponse =>
+          !!d &&
+          (d as ErApiResponse).result !== 'error' &&
+          typeof (d as ErApiResponse).rates === 'object',
+      },
+    ),
+  ]);
+
+  const ecb = (frankfurter.live && frankfurter.data.rates) || {};
+  const agg = (erApi.live && erApi.data.rates) || {};
+
+  const positive = (v: unknown): number | null =>
+    typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : null;
 
   const merged: Record<CurrencyCode, number> = { ...FALLBACK_RATES };
+  const liveCodes: CurrencyCode[] = [];
+
   for (const code of ['EUR', 'GBP'] as CurrencyCode[]) {
-    const value = outcome.data.rates[code];
-    if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+    // Prefer the central-bank reference rate, then the commercial aggregator.
+    const value = positive(ecb[code]) ?? positive(agg[code]);
+    if (value !== null) {
       merged[code] = value;
+      liveCodes.push(code);
     }
+  }
+
+  const uzs = positive(agg.UZS);
+  if (uzs !== null) {
+    merged.UZS = uzs;
+    liveCodes.push('UZS');
+  }
+
+  // Nothing usable from either feed — stay on the cached reference set.
+  if (liveCodes.length === 0) {
+    return fallback;
   }
   return {
     base: 'USD',
     rates: merged,
     fetchedAt: Date.now(),
     live: true,
+    liveCodes,
   };
 }
 
@@ -135,6 +189,22 @@ export function formatCurrency(amount: number, currency: CurrencyCode): string {
 /** A short label describing which rate source is active. */
 export function fxSourceLabel(rates: FxRates): string {
   return rates.live ? 'Live FX' : 'Offline FX';
+}
+
+/**
+ * Longer explanation for tooltips: names the currencies still on cached
+ * reference values, so a live-looking badge cannot hide a stale figure.
+ */
+export function fxSourceDetail(rates: FxRates): string {
+  if (!rates.live) {
+    return `Network unreachable — using cached reference rates from ${FALLBACK_AS_OF}.`;
+  }
+  const cached = CURRENCY_ORDER.filter(
+    (c) => c !== 'USD' && !(rates.liveCodes ?? []).includes(c),
+  );
+  const sources = 'Frankfurter (ECB) + exchangerate-api';
+  if (cached.length === 0) return `Live rates from ${sources}.`;
+  return `Live rates from ${sources}. Cached (${FALLBACK_AS_OF}) for ${cached.join(', ')}.`;
 }
 
 /**

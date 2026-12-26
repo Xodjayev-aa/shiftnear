@@ -1,6 +1,6 @@
 import type { CurrencyCode, FxRates } from '../types';
 import type { ThemeMode, ThemePreference } from '../lib/theme';
-import { CURRENCIES } from '../lib/currency';
+import { CURRENCIES, fxSourceDetail } from '../lib/currency';
 
 interface HeaderProps {
   currency: CurrencyCode;
@@ -59,7 +59,7 @@ export default function Header({
             className={`hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 sm:inline-flex ${
               fx.live ? 'bg-oksoft text-okink ring-emerald-500/25' : 'bg-raised text-ink3 ring-line'
             }`}
-            title={fx.live ? 'Exchange rates fetched live from Frankfurter' : 'Using cached fallback exchange rates'}
+            title={fxSourceDetail(fx)}
           >
             <span className={`h-1.5 w-1.5 rounded-full ${fx.live ? 'bg-emerald-500' : 'bg-ink4'}`} />
             {fx.live ? 'Live FX' : 'Offline FX'}

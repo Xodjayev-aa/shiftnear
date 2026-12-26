@@ -49,12 +49,3 @@ export async function geocodeCity(
     })
     .filter((x): x is GeocodeResult => x !== null);
 }
-
-/**
- * Lightweight single-result geocode used to place a typed address from the
- * "Post a Shift" business modal onto the map.
- */
-export async function geocodeAddress(query: string): Promise<GeoPoint | null> {
-  const results = await geocodeCity(query, 1);
-  return results[0]?.center ?? null;
-}

@@ -2,11 +2,10 @@ import { useEffect } from 'react';
 import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
 import type { CurrencyCode, FxRates, GeoPoint, JobListing } from '../types';
 import type { ThemeMode } from '../lib/theme';
-import type { JobWithDistance } from '../lib/geo';
+import { formatDistance, type JobWithDistance } from '../lib/geo';
 import { makeMarkerIcon } from '../lib/markers';
 import { CATEGORIES } from '../lib/categories';
 import { getWageDisplay } from '../lib/wages';
-import { formatDistance } from '../lib/geo';
 
 interface MapViewProps {
   center: GeoPoint;
