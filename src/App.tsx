@@ -176,7 +176,6 @@ export default function App() {
         />
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <FilterBar filters={filters} onChange={setFilters} />
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ${
               dataSource === 'live'
@@ -211,6 +210,10 @@ export default function App() {
           )}
         </div>
 
+        <div className="mt-2">
+          <FilterBar filters={filters} onChange={setFilters} />
+        </div>
+
         {/* Split screen: map + scrollable list (desktop) */}
         <div className="mt-3 grid gap-3 lg:grid-cols-[1.15fr_1fr]">
           <div className="relative h-[46vh] overflow-hidden rounded-2xl shadow-sm ring-1 ring-slate-200 lg:h-[70vh]">
@@ -240,7 +243,7 @@ export default function App() {
       </main>
 
       {/* Mobile bottom sheet */}
-      <div className="fixed inset-x-0 bottom-0 z-[500] lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-[900] lg:hidden">
         <button
           type="button"
           onClick={() => setMobileSheetOpen((v) => !v)}
