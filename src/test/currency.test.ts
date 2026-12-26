@@ -1,9 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   CURRENCIES,
   FALLBACK_RATES,
   convertFromUsd,
   convertRangeFromUsd,
+  fetchFxRates,
   formatCurrency,
   formatRange,
   fxSourceLabel,
@@ -72,5 +73,48 @@ describe('formatRange', () => {
   });
   it('places a suffix symbol once', () => {
     expect(formatRange(153000, 191250, 'UZS')).toBe('153,000–191,250 soʻm');
+  });
+});
+
+describe('fetchFxRates', () => {
+  beforeEach(() => vi.unstubAllGlobals());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('marks live:true and merges API rates over the cache', async () => {
+    const res = new Response(
+      JSON.stringify({ amount: 1, base: 'USD', rates: { EUR: 0.93502, GBP: 0.78278 } }),
+      { status: 200 },
+    );
+    const fetchMock = vi.fn().mockResolvedValue(res);
+    vi.stubGlobal('fetch', fetchMock);
+
+    const rates = await fetchFxRates();
+    expect(rates.live).toBe(true);
+    expect(rates.rates.EUR).toBeCloseTo(0.93502, 5);
+    expect(rates.rates.GBP).toBeCloseTo(0.78278, 5);
+    // UZS is not published by the ECB reference feed — it must keep its
+    // cached value so the switcher still works.
+    expect(rates.rates.UZS).toBe(FALLBACK_RATES.UZS);
+    expect(rates.rates.USD).toBe(1);
+
+    // Must call the current canonical host, not the legacy redirecting one.
+    const calledUrl = String(fetchMock.mock.calls[0][0]);
+    expect(calledUrl).toContain('api.frankfurter.dev/v1/latest');
+    expect(calledUrl).not.toContain('frankfurter.app');
+  });
+
+  it('falls back to cached rates when the network is unavailable', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+    const rates = await fetchFxRates();
+    expect(rates.live).toBe(false);
+    expect(rates.rates).toEqual(FALLBACK_RATES);
+    expect(fxSourceLabel(rates)).toBe('Offline FX');
+  });
+
+  it('falls back when the payload has no rates object', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 200 })));
+    const rates = await fetchFxRates();
+    expect(rates.live).toBe(false);
+    expect(convertFromUsd(100, 'EUR', rates)).toBeCloseTo(92, 1);
   });
 });

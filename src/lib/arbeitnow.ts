@@ -72,7 +72,10 @@ export async function fetchArbeitnowFeed(center: GeoPoint): Promise<JobListing[]
   });
 
   if (!outcome.live || !outcome.data.data) return [];
-  return outcome.data.data.map((item, i) => {
+  // The public feed returns a large, international listing set. Because these
+  // entries carry no coordinates we place them around the map center, so we
+  // cap the count to keep a "jobs near me" map honest and readable.
+  return outcome.data.data.slice(0, 20).map((item, i) => {
     const title = item.title ?? 'Open Role';
     const company = item.company_name ?? 'A Local Employer';
     const tags = item.tags ?? [];

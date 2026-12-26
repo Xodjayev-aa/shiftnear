@@ -31,7 +31,10 @@ export const FALLBACK_RATES: Record<CurrencyCode, number> = {
   UZS: 12750,
 };
 
-const FRANKFURTER_URL = 'https://api.frankfurter.app/latest?from=USD&to=EUR,GBP';
+// Canonical Frankfurter endpoint. The historical `api.frankfurter.app/latest`
+// host now answers via a redirect to api.frankfurter.dev, so we call the
+// current URL directly and avoid depending on the redirect.
+const FRANKFURTER_URL = 'https://api.frankfurter.dev/v1/latest?from=USD&to=EUR,GBP';
 
 interface FrankfurterResponse {
   base?: string;

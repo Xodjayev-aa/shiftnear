@@ -88,7 +88,7 @@ job list on desktop, a bottom-sheet toggle on mobile, and a data-source status p
 | ---------- | ------------------------------------------ | --------------------------------- | ------------------------------------ |
 | Nominatim  | `nominatim.openstreetmap.org/search`       | City/neighborhood/address search  | Empty suggestions; demo presets remain |
 | Overpass   | `overpass-api.de/api/interpreter`          | Nearby real shops & cafés         | `[]` + notice; demo dataset remains  |
-| Frankfurter| `api.frankfurter.app/latest`               | Live FX (EUR, GBP)                | Cached fallback rates (incl. UZS)    |
+| Frankfurter| `api.frankfurter.dev/v1/latest`            | Live FX (EUR, GBP)                | Cached fallback rates (incl. UZS)    |
 | Arbeitnow  | `arbeitnow.com/api/job-board-api`          | Optional live part-time feed      | Toggle stays on, list unchanged      |
 
 Every call goes through [`safeJsonFetch`](src/lib/api.ts): timeout + abort, status check,
