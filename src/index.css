@@ -5,7 +5,62 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+  Theme tokens. Components use the semantic names (surface, line, ink, solid…)
+  declared in tailwind.config.js, so light/dark is a single class swap on
+  <html> rather than per-element dark: variants.
+*/
 @layer base {
+  :root {
+    --c-canvas: 246 245 241;
+    --c-surface: 255 255 255;
+    --c-panel: 244 243 239;
+    --c-raised: 234 233 227;
+    --c-line: 223 221 213;
+
+    --c-ink: 23 37 47;
+    --c-ink-2: 62 78 92;
+    --c-ink-3: 107 122 136;
+    --c-ink-4: 148 161 173;
+
+    --c-solid: 23 37 47;
+    --c-on-solid: 255 255 255;
+
+    --c-ok-soft: 236 253 245;
+    --c-ok-ink: 6 95 70;
+    --c-warn-soft: 255 251 235;
+    --c-warn-ink: 146 64 14;
+    --c-info-soft: 240 249 255;
+    --c-info-ink: 3 105 161;
+
+    color-scheme: light;
+  }
+
+  .dark {
+    --c-canvas: 9 15 26;
+    --c-surface: 17 26 42;
+    --c-panel: 22 32 51;
+    --c-raised: 31 43 66;
+    --c-line: 43 56 82;
+
+    --c-ink: 232 239 248;
+    --c-ink-2: 194 206 222;
+    --c-ink-3: 148 163 184;
+    --c-ink-4: 113 128 150;
+
+    --c-solid: 232 239 248;
+    --c-on-solid: 9 15 26;
+
+    --c-ok-soft: 6 47 38;
+    --c-ok-ink: 110 231 183;
+    --c-warn-soft: 58 37 8;
+    --c-warn-ink: 252 211 77;
+    --c-info-soft: 12 44 66;
+    --c-info-ink: 125 211 252;
+
+    color-scheme: dark;
+  }
+
   html,
   body,
   #root {
@@ -15,46 +70,88 @@
   body {
     @apply bg-canvas text-ink antialiased;
     font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    /* Only the theme swap animates; never interfere with normal scrolling. */
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
 
-  /* Leaflet container must fill its parent */
-  .leaflet-container {
-    height: 100%;
-    width: 100%;
-    font-family: inherit;
-    background: #e8e4da;
+  /* Visible, consistent keyboard focus everywhere. */
+  :focus-visible {
+    outline: 2px solid rgb(5 150 105);
+    outline-offset: 2px;
+    border-radius: 6px;
   }
 
-  /* Custom category pins (divIcons) */
-  .shiftnear-pin {
-    background: transparent;
-    border: none;
+  .dark :focus-visible {
+    outline-color: rgb(52 211 153);
   }
 
-  /* Slim, subtle scrollbars for the job list */
-  .scroll-slim::-webkit-scrollbar {
-    width: 8px;
+  ::selection {
+    background: rgba(16, 185, 129, 0.22);
   }
-  .scroll-slim::-webkit-scrollbar-thumb {
-    background: rgba(15, 23, 42, 0.18);
-    border-radius: 999px;
-  }
-  .scroll-slim::-webkit-scrollbar-track {
-    background: transparent;
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl bg-surface ring-1 ring-line;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px -8px rgba(15, 23, 42, 0.1);
   }
 
-  /* Leaflet popups */
-  .leaflet-popup-content-wrapper {
-    border-radius: 12px;
-    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18);
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl text-sm font-bold transition;
+    @apply focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-55;
   }
-  .leaflet-popup-content {
-    margin: 10px 12px;
-    line-height: 1.35;
+  .btn-solid {
+    @apply bg-solid text-onsolid hover:opacity-90 active:scale-[0.99];
+  }
+  .btn-accent {
+    @apply bg-emerald-600 text-white hover:bg-emerald-700 active:scale-[0.99];
+  }
+  .btn-quiet {
+    @apply bg-raised text-ink2 ring-1 ring-line hover:text-ink hover:bg-line;
+  }
+  .btn-ghost {
+    @apply text-ink3 hover:text-ink;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold;
+    @apply ring-1 ring-line bg-raised text-ink2;
+  }
+  .chip-is-on {
+    @apply bg-solid text-onsolid ring-solid;
+  }
+
+  .input {
+    @apply w-full rounded-xl bg-panel px-3 py-2 text-sm font-medium text-ink;
+    @apply ring-1 ring-line outline-none transition focus:bg-surface focus:ring-2 focus:ring-emerald-500;
+  }
+  .field-label {
+    @apply block text-[11px] font-bold uppercase tracking-wide text-ink3;
+  }
+
+  .section-label {
+    @apply text-[10px] font-bold uppercase tracking-[0.14em] text-ink4;
   }
 }
 
 @layer utilities {
+  .scroll-slim::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+  }
+  .scroll-slim::-webkit-scrollbar-thumb {
+    background: rgb(var(--c-ink-4) / 0.45);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  .scroll-slim::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--c-ink-3) / 0.6);
+    background-clip: content-box;
+  }
+  .scroll-slim::-webkit-scrollbar-track {
+    background: transparent;
+  }
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
@@ -66,5 +163,93 @@
      capitalize the first letter when rendering them. */
   .capitalize-first::first-letter {
     text-transform: uppercase;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .skeleton {
+    background: linear-gradient(
+      90deg,
+      rgb(var(--c-raised)) 0%,
+      rgb(var(--c-line)) 40%,
+      rgb(var(--c-raised)) 80%
+    );
+    background-size: 420px 100%;
+    @apply animate-shimmer;
+  }
+}
+
+/* ---------------------------------------------------------------- Leaflet */
+
+.leaflet-container {
+  height: 100%;
+  width: 100%;
+  font-family: inherit;
+  background: rgb(var(--c-raised));
+}
+
+/* Custom category pins (divIcons) */
+.shiftnear-pin {
+  background: transparent;
+  border: none;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: rgb(var(--c-surface));
+  color: rgb(var(--c-ink));
+  box-shadow: 0 12px 34px rgba(2, 6, 23, 0.24);
+}
+.leaflet-dark .leaflet-popup-content-wrapper,
+.leaflet-dark .leaflet-popup-tip {
+  background: rgb(var(--c-surface));
+  color: rgb(var(--c-ink));
+}
+.leaflet-popup-content {
+  margin: 10px 12px;
+  line-height: 1.4;
+}
+
+.leaflet-bar,
+.leaflet-bar a {
+  background: rgb(var(--c-surface));
+  color: rgb(var(--c-ink-2));
+  border-color: rgb(var(--c-line));
+}
+.leaflet-bar a:hover {
+  background: rgb(var(--c-panel));
+  color: rgb(var(--c-ink));
+}
+
+.leaflet-control-attribution {
+  background: rgb(var(--c-surface) / 0.82) !important;
+  color: rgb(var(--c-ink-4)) !important;
+  font-size: 10px;
+  backdrop-filter: blur(4px);
+}
+.leaflet-control-attribution a {
+  color: rgb(var(--c-ink-3)) !important;
+}
+
+/* Dark basemap desaturation is handled by swapping the tile URL in MapView;
+   this only tones down the default light controls when night mode is on. */
+.leaflet-dark .leaflet-tile-pane {
+  filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  /* Printable shift summary / window flyer should not carry the app chrome. */
+  .no-print {
+    display: none !important;
   }
 }

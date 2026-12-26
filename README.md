@@ -2,6 +2,13 @@
 
 **Local student & part-time shift finder — zero login, fully client-side.**
 
+> ### ▶ Live demo: <https://shiftnear-web.vercel.app/>
+>
+> Static build on Vercel, deployed automatically from `main`. No account, no
+> backend, no keys — open it and it works. If the map shows
+> **“Offline demo dataset”**, a public API is rate-limited; the app is designed to
+> keep working from the bundled sample listings.
+
 ShiftNear connects high-school and college students looking for flexible part-time
 work with nearby cafés, shops, restaurants, libraries, and campuses. Everything runs
 in the browser: an interactive OpenStreetMap, live geocoding, transparent pay with
@@ -65,9 +72,21 @@ The exact text lives in one constant — [`DISCLAIMER_TEXT`](src/lib/contract.ts
 by tests so it can never silently disappear.
 
 ### Design
-Warm slate/off-white light mode, crisp emerald & amber status pills, split-screen map + scrollable
-job list on desktop, a bottom-sheet toggle on mobile, and a data-source status pill showing
-**Live API** vs **Offline Demo Dataset**.
+Warm slate/off-white light mode with a true **night mode** (day / night / follow-system, persisted
+to `localStorage` and applied before first paint), crisp emerald & amber status pills, split-screen
+map + scrollable job list on desktop, a bottom-sheet toggle on mobile, and a data-source status pill
+showing **Live API** vs **Offline demo dataset**.
+
+Night mode swaps to a dark CARTO basemap so the map stays readable instead of shining a light raster
+at the screen. All theming runs through semantic CSS tokens (`surface`, `line`, `ink`, `solid` …), so
+no component hardcodes a light- or dark-only colour.
+
+### Demo locations
+**82 one-tap presets across 9 regions** — 15 Tashkent districts (where the sample listings
+cluster), plus 19 European cities, 12 across North America (including **Toronto**), 9 in Central &
+South Asia, 7 in East Asia, 7 in Africa, 5 in Latin America, 5 in the Middle East and 3 in Oceania,
+grouped by a region selector. Selecting a non-Uzbekistan preset tells you plainly that sample listings are
+Tashkent-based and points you at live venue discovery for that area.
 
 ---
 
@@ -101,7 +120,7 @@ shape validation, and a caller-supplied fallback — so no network condition can
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 70 unit + integration tests
+npm test           # 92 unit + integration tests
 npm run build      # type-check + production bundle in dist/
 npm run preview    # serve the production build
 ```
@@ -140,11 +159,12 @@ src/
 npm test
 ```
 
-Covered: Haversine distance math + closest-first sorting, Verified vs Approx. wage formatting
+**92 tests across 12 files.** Covered: Haversine distance math + closest-first sorting, Verified vs Approx. wage formatting
 (including currency conversion), API fallback handling (reject / non-2xx / bad JSON / bad shape /
 timeout-abort), mini-contract generation and **disclaimer presence in every export**, seed-dataset
 integrity, rendered badges and the walk-in state, filter narrowing and the empty state, real
-Leaflet map mounting, and the offline behavior of all four integrations.
+Leaflet map mounting plus the day/night basemap swap, theme resolution and persistence, the
+demo-location set, and the offline behavior of all four integrations.
 
 ## Notes & limitations
 

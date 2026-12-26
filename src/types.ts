@@ -65,6 +65,8 @@ export interface DemoLocation {
   id: string;
   label: string;
   city: string;
+  /** Grouping label used by the demo-location picker. */
+  region?: string;
   center: GeoPoint;
   zoom: number;
 }
@@ -78,15 +80,6 @@ export interface FxRates {
   fetchedAt: number | null;
   /** True when values came from the network, false when cached/fallback */
   live: boolean;
-}
-
-export interface ContractInput {
-  job: JobListing;
-  selectedShiftLabel: string;
-  currency: CurrencyCode;
-  /** Pre-converted wage value already in the chosen currency */
-  convertedWage: number;
-  fxLabel: string;
 }
 
 export interface ContactTemplate {

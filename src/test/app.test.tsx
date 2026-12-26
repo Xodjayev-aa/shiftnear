@@ -42,7 +42,7 @@ describe('App shell (offline fallback mode)', () => {
 
   it('falls back to the offline demo dataset when every API is unreachable', async () => {
     render(<App />);
-    expect(await screen.findByText('Offline Demo Dataset')).toBeInTheDocument();
+    expect(await screen.findByText(/offline demo dataset/i)).toBeInTheDocument();
   });
 
   it('opens the mini-contract preview with the disclaimer inside', async () => {
@@ -64,7 +64,7 @@ describe('App shell (offline fallback mode)', () => {
     await screen.findByText('Brew & Bean Café');
     expect(screen.getAllByText(/\$\d/).length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getAllByRole('button', { name: '€EUR' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: /EUR/ }));
 
     await waitFor(() => {
       expect(screen.getAllByText(/€\d/).length).toBeGreaterThan(0);
@@ -83,15 +83,15 @@ describe('App shell (offline fallback mode)', () => {
     await waitFor(() => {
       expect(within(heading).getByText(/\d+/)).toHaveTextContent('8');
     });
-    fireEvent.click(screen.getByRole('button', { name: /clear all/i }));
+    fireEvent.click(screen.getByRole('button', { name: /reset filters/i }));
 
     // Re-apply, then stack every constraint: an empty intersection must
     // surface the friendly empty state rather than a blank panel.
     fireEvent.click(screen.getByRole('button', { name: /^Café$/ }));
     fireEvent.click(screen.getByRole('button', { name: /verified pay only/i }));
-    fireEvent.click(screen.getByRole('button', { name: /evening shifts/i }));
-    fireEvent.change(screen.getByLabelText(/maximum distance/i), { target: { value: '1' } });
-    fireEvent.change(screen.getByLabelText(/minimum wage/i), { target: { value: '14' } });
+    fireEvent.click(screen.getByRole('button', { name: /evening hours/i }));
+    fireEvent.change(screen.getByLabelText(/maximum walking distance/i), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText(/minimum hourly pay in us dollars/i), { target: { value: '14' } });
 
     expect(await screen.findByText(/no shifts match these filters/i)).toBeInTheDocument();
     expect(within(heading).getByText(/\d+/)).toHaveTextContent('0');
@@ -99,7 +99,7 @@ describe('App shell (offline fallback mode)', () => {
 
   it('opens the business "Post a Shift" modal', async () => {
     render(<App />);
-    fireEvent.click(await screen.findByRole('button', { name: /post a shift \(30s\)/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /post a shift/i }));
     const dialog = await screen.findByRole('dialog', { name: /post an open shift/i });
     expect(within(dialog).getByLabelText(/business name/i)).toBeInTheDocument();
     expect(within(dialog).getByLabelText(/available shifts/i)).toBeInTheDocument();
