@@ -5,43 +5,48 @@ interface WageBadgeProps {
   job: JobListing;
   currency: CurrencyCode;
   rates: FxRates;
+  /** Compact removes the trailing Verified/Approx. tag (used inside cards). */
+  compact?: boolean;
 }
 
 /**
- * Verified Rate renders as a crisp emerald pill with the exact figure
- * (e.g. "$14.50/hr"). Approximate benchmarks render as an amber pill with a
- * leading ~ and a tooltip explaining the figure is an automated local estimate.
+ * Verified pay renders as a crisp, high-emphasis pill with the exact figure
+ * ($14.50/hr). Estimated pay renders as an amber range with a leading ~ plus a
+ * tooltip stating it is an automated benchmark. Neither state ever hides the
+ * number behind wording like "competitive salary".
  */
-export default function WageBadge({ job, currency, rates }: WageBadgeProps) {
+export default function WageBadge({ job, currency, rates, compact = false }: WageBadgeProps) {
   const d = getWageDisplay(job, currency, rates);
   const verified = d.confidence === 'verified';
+
   return (
     <span
       title={d.tooltip}
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-extrabold tabular-nums ring-1 ${
+      className={`inline-flex items-center gap-1 rounded-full font-extrabold tabular ring-1 ${
+        compact ? 'px-2 py-0.5 text-[12px]' : 'px-2.5 py-1 text-sm'
+      } ${
         verified
-          ? 'bg-emerald-600 text-white ring-emerald-700'
-          : 'bg-amber-100 text-amber-900 ring-amber-300'
+          ? 'bg-emerald-600 text-white ring-emerald-700/60 dark:bg-emerald-500 dark:text-emerald-950 dark:ring-emerald-400/50'
+          : 'bg-warnsoft text-warnink ring-amber-500/30'
       }`}
     >
       {verified ? (
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M20 6 9 17l-5-5" />
         </svg>
       ) : (
         <span aria-hidden="true">~</span>
       )}
+      {/* getWageDisplay prefixes approx labels with ~; avoid printing it twice. */}
       {verified ? d.label : d.label.replace(/^~/, '')}
-      <span
-        className={`ml-0.5 rounded px-1 text-[9px] font-bold uppercase tracking-wide ${
-          verified ? 'bg-white/20 text-white' : 'bg-amber-200 text-amber-900'
-        }`}
-      >
-        {d.badge}
-      </span>
-      {!verified && (
-        <span className="sr-only">{d.tooltip}</span>
+      {!compact && (
+        <span
+          className="rounded bg-black/15 px-1 py-px text-[9px] font-bold uppercase tracking-wide text-current dark:bg-black/20"
+        >
+          {d.badge}
+        </span>
       )}
+      {!verified && <span className="sr-only">{d.tooltip}</span>}
     </span>
   );
 }

@@ -7,34 +7,67 @@ import { DEMO_LOCATIONS } from '../data/demoLocations';
 import { discoverNearbyVenues } from '../lib/overpass';
 import { fetchArbeitnowFeed } from '../lib/arbeitnow';
 import { geocodeCity } from '../lib/nominatim';
+import { FALLBACK_RATES } from '../lib/currency';
+import type { FxRates } from '../types';
+
+const rates: FxRates = { base: 'USD', rates: { ...FALLBACK_RATES }, fetchedAt: null, live: false };
+const center = DEMO_LOCATIONS[0].center;
+const entries = distanceSort(SEED_JOBS, center);
 
 beforeEach(() => vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline'))));
 afterEach(() => vi.unstubAllGlobals());
 
+const renderMap = (override: Partial<React.ComponentProps<typeof MapView>> = {}) =>
+  render(
+    <div style={{ height: 600, width: 800 }}>
+      <MapView
+        center={center}
+        zoom={13}
+        entries={entries}
+        userLocation={{ lat: 41.312, lng: 69.28 }}
+        selectedId={entries[0].job.id}
+        currency="USD"
+        rates={rates}
+        theme="light"
+        onSelect={() => {}}
+        onReviewContract={() => {}}
+        {...override}
+      />
+    </div>,
+  );
+
 describe('MapView (real Leaflet integration)', () => {
-  it('mounts a Leaflet map with one color-coded pin per listing', () => {
-    const center = DEMO_LOCATIONS[0].center;
-    const entries = distanceSort(SEED_JOBS, center);
-    const { container } = render(
-      <div style={{ height: 600, width: 800 }}>
-        <MapView
-          center={center}
-          zoom={13}
-          entries={entries}
-          userLocation={{ lat: 41.312, lng: 69.28 }}
-          selectedId={entries[0].job.id}
-          onSelect={() => {}}
-          onReviewContract={() => {}}
-        />
-      </div>,
-    );
+  it('mounts a Leaflet map with one pin per listing plus the user marker', () => {
+    const { container } = renderMap();
 
     expect(container.querySelector('.leaflet-container')).toBeTruthy();
     expect(container.querySelector('.leaflet-map-pane')).toBeTruthy();
     // 24 category pins + 1 "you are here" marker.
     expect(container.querySelectorAll('.shiftnear-pin')).toHaveLength(SEED_JOBS.length + 1);
-    // Category legend is rendered over the map.
-    expect(container.textContent).toContain('Dashed ring = Approx. pay');
+    expect(container.textContent).toContain('Approx. pay');
+  });
+
+  it('swaps to a dark basemap in night mode and back in day mode', () => {
+    const { rerender, container } = renderMap({ theme: 'dark' });
+    expect(container.querySelector('.leaflet-dark')).toBeTruthy();
+
+    rerender(
+      <div style={{ height: 600, width: 800 }}>
+        <MapView
+          center={center}
+          zoom={13}
+          entries={entries}
+          userLocation={null}
+          selectedId={null}
+          currency="USD"
+          rates={rates}
+          theme="light"
+          onSelect={() => {}}
+          onReviewContract={() => {}}
+        />
+      </div>,
+    );
+    expect(document.querySelector('.leaflet-dark')).toBeNull();
   });
 });
 
@@ -44,11 +77,11 @@ describe('API integrations degrade silently when the network is down', () => {
   });
 
   it('Overpass discovery returns no venues instead of throwing', async () => {
-    await expect(discoverNearbyVenues(DEMO_LOCATIONS[0].center)).resolves.toEqual([]);
+    await expect(discoverNearbyVenues(center)).resolves.toEqual([]);
   });
 
   it('Arbeitnow feed returns no jobs instead of throwing', async () => {
-    await expect(fetchArbeitnowFeed(DEMO_LOCATIONS[0].center)).resolves.toEqual([]);
+    await expect(fetchArbeitnowFeed(center)).resolves.toEqual([]);
   });
 
   it('an empty query short-circuits without hitting the network', async () => {

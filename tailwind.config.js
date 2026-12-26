@@ -1,55 +1,65 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {
-        // Warm slate + off-white light theme with emerald & amber accents
-        canvas: '#f7f6f2',
-        ink: '#1f2933',
-        emerald: {
-          50: '#ecfdf5',
-          100: '#d1fae5',
-          200: '#a7f3d0',
-          300: '#6ee7b7',
-          400: '#34d399',
-          500: '#10b981',
-          600: '#059669',
-          700: '#047857',
-          800: '#065f46',
-          900: '#064e3b',
-        },
-        amber: {
-          50: '#fffbeb',
-          100: '#fef3c7',
-          200: '#fde68a',
-          300: '#fcd34d',
-          400: '#fbbf24',
-          500: '#f59e0b',
-          600: '#d97706',
-          700: '#b45309',
-        },
+        // Semantic surface tokens. Values live in index.css as :root / .dark
+        // custom properties, so switching theme is a single class toggle and
+        // components never hardcode light- or dark-only colours.
+        canvas: 'rgb(var(--c-canvas) / <alpha-value>)',
+        surface: 'rgb(var(--c-surface) / <alpha-value>)',
+        panel: 'rgb(var(--c-panel) / <alpha-value>)',
+        raised: 'rgb(var(--c-raised) / <alpha-value>)',
+        line: 'rgb(var(--c-line) / <alpha-value>)',
+        ink: 'rgb(var(--c-ink) / <alpha-value>)',
+        ink2: 'rgb(var(--c-ink-2) / <alpha-value>)',
+        ink3: 'rgb(var(--c-ink-3) / <alpha-value>)',
+        ink4: 'rgb(var(--c-ink-4) / <alpha-value>)',
+        // Inverted pair for solid action buttons: dark in light mode,
+        // light in dark mode.
+        solid: 'rgb(var(--c-solid) / <alpha-value>)',
+        onsolid: 'rgb(var(--c-on-solid) / <alpha-value>)',
+        // Status tints (verified / approximate / informational).
+        oksoft: 'rgb(var(--c-ok-soft) / <alpha-value>)',
+        okink: 'rgb(var(--c-ok-ink) / <alpha-value>)',
+        warnsoft: 'rgb(var(--c-warn-soft) / <alpha-value>)',
+        warnink: 'rgb(var(--c-warn-ink) / <alpha-value>)',
+        infosoft: 'rgb(var(--c-info-soft) / <alpha-value>)',
+        infoink: 'rgb(var(--c-info-ink) / <alpha-value>)',
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
       },
       boxShadow: {
-        card: '0 1px 2px rgba(16,24,40,0.04), 0 4px 16px rgba(16,24,40,0.06)',
-        sheet: '0 -8px 32px rgba(16,24,40,0.12)',
+        card: '0 1px 2px rgba(15,23,42,0.04), 0 6px 20px -8px rgba(15,23,42,0.10)',
+        lift: '0 2px 6px rgba(15,23,42,0.06), 0 16px 34px -12px rgba(15,23,42,0.18)',
+        sheet: '0 -10px 40px -12px rgba(15,23,42,0.28)',
       },
       keyframes: {
         'slide-up': {
-          '0%': { transform: 'translateY(100%)' },
-          '100%': { transform: 'translateY(0)' },
+          '0%': { transform: 'translateY(100%)', opacity: '0' },
+          '100%': { transform: 'translateY(0)', opacity: '1' },
+        },
+        'scale-in': {
+          '0%': { transform: 'scale(0.97) translateY(8px)', opacity: '0' },
+          '100%': { transform: 'scale(1) translateY(0)', opacity: '1' },
         },
         'fade-in': {
           '0%': { opacity: '0' },
           '100%': { opacity: '1' },
         },
+        shimmer: {
+          '0%': { backgroundPosition: '-420px 0' },
+          '100%': { backgroundPosition: '420px 0' },
+        },
       },
       animation: {
-        'slide-up': 'slide-up 0.25s ease-out',
+        'slide-up': 'slide-up 0.26s cubic-bezier(0.22,1,0.36,1)',
+        'scale-in': 'scale-in 0.2s cubic-bezier(0.22,1,0.36,1)',
         'fade-in': 'fade-in 0.2s ease-out',
+        shimmer: 'shimmer 1.5s linear infinite',
       },
     },
   },

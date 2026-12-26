@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CurrencyCode, DataSourceState, GeoPoint, JobListing } from './types';
 import { SEED_JOBS } from './data/seedJobs';
-import { DEMO_LOCATIONS } from './data/demoLocations';
+import { DEMO_LOCATIONS, SEEDED_REGION } from './data/demoLocations';
 import { distanceSort, withinMaxDistance, type JobWithDistance } from './lib/geo';
 import { useFxRates } from './hooks/useFxRates';
 import { useUserLocation } from './hooks/useUserLocation';
+import { useTheme } from './hooks/useTheme';
 import { discoverNearbyVenues } from './lib/overpass';
 import { fetchArbeitnowFeed } from './lib/arbeitnow';
 import { loadPostedJobs } from './lib/storage';
@@ -18,13 +19,13 @@ import ContractModal from './components/ContractModal';
 import PostShiftModal from './components/PostShiftModal';
 import Footer from './components/Footer';
 
-const TASHKENT = DEMO_LOCATIONS[0];
+const DEFAULT_LOCATION = DEMO_LOCATIONS[0];
 
 export default function App() {
   /* ------------------------------------------------------------------ state */
-  const [center, setCenter] = useState<GeoPoint>(TASHKENT.center);
-  const [zoom, setZoom] = useState(TASHKENT.zoom);
-  const [locationLabel, setLocationLabel] = useState(TASHKENT.label);
+  const [center, setCenter] = useState<GeoPoint>(DEFAULT_LOCATION.center);
+  const [zoom, setZoom] = useState(DEFAULT_LOCATION.zoom);
+  const [locationLabel, setLocationLabel] = useState(DEFAULT_LOCATION.label);
 
   const [currency, setCurrency] = useState<CurrencyCode>('USD');
   const [filters, setFilters] = useState<Filters>({ ...DEFAULT_FILTERS, categories: new Set() });
@@ -47,7 +48,13 @@ export default function App() {
   const [postedJobs, setPostedJobs] = useState<JobListing[]>([]);
 
   const { rates } = useFxRates();
-  const { position: userLocation, status: locateStatus, error: locateError, locate } = useUserLocation();
+  const { theme, preference, choose: chooseTheme } = useTheme();
+  const {
+    position: userLocation,
+    status: locateStatus,
+    error: locateError,
+    locate,
+  } = useUserLocation();
 
   /* --------------------------------------------------------------- lifecycle */
   useEffect(() => {
@@ -106,23 +113,22 @@ export default function App() {
   );
 
   const dataSource: DataSourceState =
-    rates.live || overpassLive || feedLive ? (overpassLive || feedLive ? 'live' : 'partial') : 'offline';
+    overpassLive || feedLive ? 'live' : rates.live ? 'partial' : 'offline';
 
   /* ----------------------------------------------------------------- actions */
-  const selectLocation = useCallback((c: GeoPoint, label: string) => {
+  const selectLocation = useCallback((c: GeoPoint, label: string, nextZoom?: number) => {
     setCenter(c);
     setLocationLabel(label);
     setSelectedId(null);
-    setZoom(14);
+    setZoom(nextZoom ?? 14);
+    // Discovered venues belonged to the previous pin.
+    setOverpassJobs([]);
+    setOverpassLive(false);
   }, []);
-
-  const onUseMyLocation = useCallback(() => {
-    locate();
-  }, [locate]);
 
   useEffect(() => {
     if (locateStatus === 'success' && userLocation) {
-      selectLocation(userLocation, 'My location');
+      selectLocation(userLocation, 'My location', 15);
     }
   }, [locateStatus, userLocation, selectLocation]);
 
@@ -134,26 +140,28 @@ export default function App() {
     setOverpassLive(jobs.length > 0);
     setDiscovering(false);
     if (jobs.length === 0) {
-      setDiscoverError(
-        'Overpass is busy or unreachable — showing the offline demo dataset instead.',
-      );
+      setDiscoverError('Live venue search is busy or unreachable — sample listings still work.');
     }
   }, [center]);
 
   const onSelectJob = useCallback((job: JobListing) => {
     setSelectedId(job.id);
-    setMobileSheetOpen(true);
+    setMobileSheetOpen(false);
   }, []);
 
-  const selectedJob = useMemo(
-    () => allJobs.find((j) => j.id === selectedId) ?? null,
-    [allJobs, selectedId],
-  );
-
   /* -------------------------------------------------------------------- view */
+  const listProps = {
+    entries: visible,
+    currency,
+    rates,
+    selectedId,
+    onSelect: onSelectJob,
+    onReviewContract: setContractJob,
+    loading: feedLoading,
+  };
+
   return (
     <div className="flex min-h-screen flex-col">
-      <DisclaimerBanner />
       <Header
         currency={currency}
         onCurrencyChange={setCurrency}
@@ -161,12 +169,18 @@ export default function App() {
         liveFeed={liveFeed}
         onToggleLiveFeed={setLiveFeed}
         onPostShift={() => setShowPostModal(true)}
+        theme={theme}
+        themePreference={preference}
+        onThemeChange={chooseTheme}
       />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-3 pb-24 pt-3 sm:px-4 lg:pb-4">
+      {/* Persistent, deliberately understated compliance ribbon. */}
+      <DisclaimerBanner />
+
+      <main className="mx-auto w-full max-w-7xl flex-1 px-3 pb-28 pt-3 sm:px-5 lg:pb-6">
         <SearchBar
           onSelectLocation={selectLocation}
-          onUseMyLocation={onUseMyLocation}
+          onUseMyLocation={locate}
           locating={locateStatus === 'locating'}
           locateError={locateError}
           onDiscoverNearby={onDiscoverNearby}
@@ -175,27 +189,47 @@ export default function App() {
           activeLabel={locationLabel}
         />
 
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="mt-3">
+          <FilterBar
+            filters={filters}
+            onChange={setFilters}
+            visibleCount={visible.length}
+            totalCount={allJobs.length}
+          />
+        </div>
+
+        <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ${
               dataSource === 'live'
-                ? 'bg-emerald-50 text-emerald-800 ring-emerald-200'
+                ? 'bg-oksoft text-okink ring-emerald-500/25'
                 : dataSource === 'partial'
-                  ? 'bg-sky-50 text-sky-800 ring-sky-200'
-                  : 'bg-slate-100 text-slate-600 ring-slate-200'
+                  ? 'bg-infosoft text-infoink ring-sky-500/25'
+                  : 'bg-raised text-ink3 ring-line'
             }`}
+            title="Whether the data on screen came from a live public API or the bundled sample set"
           >
             <span
               className={`h-1.5 w-1.5 rounded-full ${
-                dataSource === 'live' ? 'bg-emerald-500' : dataSource === 'partial' ? 'bg-sky-500' : 'bg-slate-400'
+                dataSource === 'live'
+                  ? 'bg-emerald-500'
+                  : dataSource === 'partial'
+                    ? 'bg-sky-500'
+                    : 'bg-ink4'
               }`}
             />
             {dataSource === 'live'
               ? 'Live API data'
               : dataSource === 'partial'
-                ? 'Live FX · demo listings'
-                : 'Offline Demo Dataset'}
+                ? 'Live FX · sample listings'
+                : 'Offline demo dataset'}
           </span>
+
+          {/* Honest note about where the sample data actually lives. */}
+          <span className="text-[11px] font-medium text-ink4">
+            Sample listings cluster in {SEEDED_REGION}
+          </span>
+
           {overpassJobs.length > 0 && (
             <button
               type="button"
@@ -203,41 +237,32 @@ export default function App() {
                 setOverpassJobs([]);
                 setOverpassLive(false);
               }}
-              className="text-[11px] font-bold text-slate-500 hover:text-slate-900"
+              className="rounded-full bg-panel px-2.5 py-1 text-[11px] font-bold text-ink3 ring-1 ring-line hover:text-ink"
             >
-              Remove {overpassJobs.length} discovered venues
+              Clear {overpassJobs.length} discovered venues
             </button>
           )}
         </div>
 
-        <div className="mt-2">
-          <FilterBar filters={filters} onChange={setFilters} />
-        </div>
-
-        {/* Split screen: map + scrollable list (desktop) */}
-        <div className="mt-3 grid gap-3 lg:grid-cols-[1.15fr_1fr]">
-          <div className="relative h-[46vh] overflow-hidden rounded-2xl shadow-sm ring-1 ring-slate-200 lg:h-[70vh]">
+        {/* Split screen: map + scrollable list */}
+        <div className="mt-3 grid gap-3 lg:grid-cols-[1.1fr_1fr]">
+          <div className="relative h-[46vh] overflow-hidden rounded-2xl shadow-card ring-1 ring-line lg:h-[72vh]">
             <MapView
               center={center}
               zoom={zoom}
               entries={visible}
               userLocation={userLocation}
               selectedId={selectedId}
+              currency={currency}
+              rates={rates}
+              theme={theme}
               onSelect={onSelectJob}
               onReviewContract={setContractJob}
             />
           </div>
 
-          <div className="hidden overflow-hidden rounded-2xl shadow-sm ring-1 ring-slate-200 lg:block lg:h-[70vh]">
-            <JobList
-              entries={visible}
-              currency={currency}
-              rates={rates}
-              selectedId={selectedId}
-              onSelect={onSelectJob}
-              onReviewContract={setContractJob}
-              loading={feedLoading}
-            />
+          <div className="hidden overflow-hidden rounded-2xl shadow-card ring-1 ring-line lg:block lg:h-[72vh]">
+            <JobList {...listProps} />
           </div>
         </div>
       </main>
@@ -247,21 +272,29 @@ export default function App() {
         <button
           type="button"
           onClick={() => setMobileSheetOpen((v) => !v)}
-          className="mx-auto mb-2 block w-fit rounded-full bg-slate-900 px-4 py-2 text-xs font-bold text-white shadow-lg"
+          className="mx-auto mb-2 flex w-fit items-center gap-2 rounded-full bg-solid px-4 py-2.5 text-xs font-bold text-onsolid shadow-lift"
+          aria-expanded={mobileSheetOpen}
         >
-          {mobileSheetOpen ? 'Hide list ↓' : `Show ${visible.length} nearby shifts ↑`}
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+          {visible.length} nearby {visible.length === 1 ? 'shift' : 'shifts'}
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={`transition-transform ${mobileSheetOpen ? 'rotate-180' : ''}`}
+            aria-hidden="true"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
         </button>
         {mobileSheetOpen && (
-          <div className="animate-slide-up max-h-[62vh] overflow-hidden rounded-t-3xl bg-white shadow-2xl ring-1 ring-slate-200">
-            <JobList
-              entries={visible}
-              currency={currency}
-              rates={rates}
-              selectedId={selectedId}
-              onSelect={onSelectJob}
-              onReviewContract={setContractJob}
-              loading={feedLoading}
-            />
+          <div className="animate-slide-up max-h-[64vh] overflow-hidden rounded-t-3xl bg-surface shadow-sheet ring-1 ring-line">
+            <JobList {...listProps} dense />
           </div>
         )}
       </div>
@@ -269,12 +302,7 @@ export default function App() {
       <Footer />
 
       {contractJob && (
-        <ContractModal
-          job={contractJob}
-          currency={currency}
-          rates={rates}
-          onClose={() => setContractJob(null)}
-        />
+        <ContractModal job={contractJob} currency={currency} rates={rates} onClose={() => setContractJob(null)} />
       )}
       {showPostModal && (
         <PostShiftModal
@@ -285,14 +313,6 @@ export default function App() {
             setSelectedId(job.id);
           }}
         />
-      )}
-
-      {selectedJob && (
-        <div className="pointer-events-none fixed bottom-3 left-1/2 z-[400] hidden -translate-x-1/2 lg:block">
-          <div className="pointer-events-auto rounded-full bg-slate-900 px-4 py-2 text-xs font-bold text-white shadow-lg">
-            {selectedJob.businessName} — nearest pin highlighted
-          </div>
-        </div>
       )}
     </div>
   );
